@@ -1,24 +1,92 @@
 {% extends "layouts/dashboard.html" %}
+{% load static %}
 
-{% block title %}Update Profile | {{ APP_NAME }}{% endblock title %}
+{% block title %}Edit Profile {% endblock %}
 
 {% block content %}
-{% include "components/page_header.html" with eyebrow="Account" title="Update Profile" subtitle="Update your contact details and profile image." %}
+<div class="max-w-2xl mx-auto">
+  <div class="mb-8">
+    <a href="{% url 'accounts:profile' %}" class="text-sm text-ink-500 dark:text-ink-400 hover:text-ink-700 dark:hover:text-ink-300 transition-colors flex items-center gap-1.5 mb-4">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      Back to Profile
+    </a>
+    <h1 class="text-2xl font-display font-bold text-ink-900 dark:text-white">Edit Profile</h1>
+    <p class="text-ink-500 dark:text-ink-400 mt-1">Update your personal information</p>
+  </div>
 
-<form method="post" enctype="multipart/form-data" class="max-w-2xl workspace-card">
-    {% csrf_token %}
-    <div class="space-y-5">
-        {% for field in form %}
-            <div>
-                <label class="text-sm font-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                <div class="mt-2">{{ field }}</div>
-                {% if field.errors %}<p class="mt-2 text-sm text-red-600">{{ field.errors|striptags }}</p>{% endif %}
-            </div>
-        {% endfor %}
-    </div>
-    <div class="mt-6 flex gap-3">
-        <button class="btn-primary">Save changes</button>
-        <a href="{% url 'accounts:profile' %}" class="btn-secondary">Cancel</a>
-    </div>
-</form>
-{% endblock content %}
+  {% if messages %}
+    {% for message in messages %}
+      <div class="flex items-center gap-2 p-4 mb-6 rounded-xl text-sm {% if message.tags == 'error' %}bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400{% else %}bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-600 dark:text-green-400{% endif %}">
+        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          {% if message.tags == 'error' %}<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+          {% else %}<polyline points="20 6 9 17 4 12"/>{% endif %}
+        </svg>
+        <span>{{ message }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="bg-white dark:bg-ink-800 rounded-2xl border border-slate-200 dark:border-ink-700 p-6 sm:p-8">
+    <form method="post" enctype="multipart/form-data" class="space-y-5">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="flex items-center gap-2 p-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-sm">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          <span>{{ form.non_field_errors }}</span>
+        </div>
+      {% endif %}
+
+      <div class="flex items-center gap-6 mb-2">
+        {% if user.profile_image %}
+          <img src="{{ user.profile_image.url }}" alt="" class="w-20 h-20 rounded-2xl object-cover" />
+        {% else %}
+          <div class="w-20 h-20 rounded-2xl bg-brand/20 flex items-center justify-center">
+            <span class="text-2xl font-display font-bold text-brand">{{ user.full_name|first|upper }}</span>
+          </div>
+        {% endif %}
+        <div>
+          <label for="profile_image" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-ink-700 dark:text-ink-300 bg-slate-100 dark:bg-ink-700 hover:bg-slate-200 dark:hover:bg-ink-600 cursor-pointer transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Change Photo
+          </label>
+          <input type="file" name="profile_image" id="profile_image" accept="image/*" class="hidden" />
+          <p class="text-xs text-ink-400 mt-1.5">PNG, JPG up to 2MB</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label for="full_name" class="block text-sm font-medium text-ink-700 dark:text-ink-300 mb-1.5">Full Name</label>
+          <input type="text" name="full_name" id="full_name" value="{{ form.full_name.value|default:user.full_name }}"
+            class="w-full px-4 py-3 rounded-xl bg-white dark:bg-ink-900 border border-slate-300 dark:border-ink-700 text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-ink-500 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all" />
+          {% if form.full_name.errors %}<p class="mt-1 text-xs text-red-500">{{ form.full_name.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="email" class="block text-sm font-medium text-ink-700 dark:text-ink-300 mb-1.5">Email</label>
+          <input type="email" name="email" id="email" value="{{ form.email.value|default:user.email }}"
+            class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-ink-900 border border-slate-300 dark:border-ink-700 text-ink-500 dark:text-ink-400 text-sm outline-none cursor-not-allowed" disabled />
+          {% if form.email.errors %}<p class="mt-1 text-xs text-red-500">{{ form.email.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="phone" class="block text-sm font-medium text-ink-700 dark:text-ink-300 mb-1.5">Phone</label>
+          <input type="tel" name="phone" id="phone" value="{{ form.phone.value|default:user.phone|default:'' }}"
+            class="w-full px-4 py-3 rounded-xl bg-white dark:bg-ink-900 border border-slate-300 dark:border-ink-700 text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-ink-500 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all" />
+          {% if form.phone.errors %}<p class="mt-1 text-xs text-red-500">{{ form.phone.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="department" class="block text-sm font-medium text-ink-700 dark:text-ink-300 mb-1.5">Department</label>
+          <input type="text" name="department" id="department" value="{{ form.department.value|default:user.department|default:'' }}"
+            class="w-full px-4 py-3 rounded-xl bg-white dark:bg-ink-900 border border-slate-300 dark:border-ink-700 text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-ink-500 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all" />
+          {% if form.department.errors %}<p class="mt-1 text-xs text-red-500">{{ form.department.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 pt-2">
+        <button type="submit" class="px-6 py-3 rounded-xl text-sm font-semibold text-ink-900 bg-brand hover:bg-brand-400 transition-colors">Save Changes</button>
+        <a href="{% url 'accounts:profile' %}" class="px-6 py-3 rounded-xl text-sm font-medium text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-white transition-colors">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

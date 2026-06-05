@@ -319,10 +319,12 @@ class TaskDependency(TaskBaseModel):
                 fields=["predecessor_task", "successor_task", "dependency_type"],
                 name="uniq_task_dependency",
             ),
-            models.CheckConstraint(
-                check=~models.Q(predecessor_task=models.F("successor_task")),
-                name="prevent_task_self_dependency",
-            ),
+     models.CheckConstraint(
+    condition=~models.Q(
+        predecessor_task=models.F("successor_task")
+    ),
+    name="prevent_task_self_dependency",
+        )
         ]
         indexes = [
             models.Index(fields=["predecessor_task"], name="task_dep_predecessor_idx"),

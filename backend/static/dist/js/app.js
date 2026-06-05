@@ -1,4 +1,116 @@
-(()=>{var i="taskflow-theme";function s(t){document.body.classList.toggle("dark-mode",t==="dark"),localStorage.setItem(i,t),document.querySelectorAll("[data-theme-toggle]").forEach(e=>{e.innerHTML=t==="dark"?'<i class="fa-regular fa-sun"></i>':'<i class="fa-regular fa-moon"></i>'})}function l(){let t=localStorage.getItem(i)||"light";s(t),document.querySelectorAll("[data-theme-toggle]").forEach(n=>{n.addEventListener("click",()=>{let e=document.body.classList.contains("dark-mode")?"light":"dark";s(e)})})}function c(){if(!window.Chart)return;let t=document.getElementById("velocityChart");t&&new Chart(t,{type:"line",data:{labels:["Mon","Tue","Wed","Thu","Fri","Sat"],datasets:[{label:"Tasks Completed",data:[6,8,7,11,9,13],borderColor:"#e8b84b",backgroundColor:"rgba(232,184,75,.16)",fill:!0,tension:.4}]},options:{responsive:!0,plugins:{legend:{display:!1}}}});let n=document.getElementById("projectChart");n&&new Chart(n,{type:"doughnut",data:{labels:["Done","In Progress","Todo"],datasets:[{data:[48,32,20],backgroundColor:["#22c55e","#1d4ed8","#f59e0b"]}]},options:{responsive:!0,plugins:{legend:{position:"bottom"}}}});let e=document.getElementById("reportChart");e&&new Chart(e,{type:"bar",data:{labels:["Design","Frontend","Backend","QA","Ops"],datasets:[{label:"Hours",data:[42,55,48,36,29],backgroundColor:"#1d4ed8"}]},options:{responsive:!0,plugins:{legend:{display:!1}}}})}function d(){let t=document.querySelectorAll(".kanban-card"),n=document.querySelectorAll(".kanban-column");t.forEach(e=>{e.addEventListener("dragstart",()=>e.classList.add("opacity-50")),e.addEventListener("dragend",()=>e.classList.remove("opacity-50"))}),n.forEach(e=>{e.addEventListener("dragover",a=>a.preventDefault()),e.addEventListener("drop",a=>{a.preventDefault();let o=document.querySelector(".kanban-card.opacity-50");o&&e.appendChild(o)})})}function u(){let t=document.getElementById("taskSearch");t&&t.addEventListener("input",()=>{let n=t.value.toLowerCase();document.querySelectorAll("[data-task-row]").forEach(e=>{e.classList.toggle("d-none",!e.textContent.toLowerCase().includes(n))})})}function g(){if(!document.getElementById("notification-widget"))return;let n=window.location.protocol==="https:"?"wss":"ws";new WebSocket(`${n}://${window.location.host}/ws/notifications/`).addEventListener("message",a=>{let o=JSON.parse(a.data);p(o.unread_count),o.event!=="notification_summary"&&m(o)})}function p(t){let n=document.getElementById("notification-count");if(!n)return;let e=Number(t||0);n.textContent=e,n.classList.toggle("hidden",e===0)}function m(t){let n=document.getElementById("notification-dropdown-list");if(!n)return;let e=n.querySelector("p");e&&e.remove();let a=t.action_url||"#",o=document.createElement("a");o.href=a,o.className="block w-full border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800",o.innerHTML=`
-    <span class="text-sm font-semibold text-brand-300">${r(t.title)}</span>
-    <span class="mt-1 block text-xs text-slate-500">${r(t.message)}</span>
-  `,n.prepend(o)}function r(t){return String(t||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}document.addEventListener("DOMContentLoaded",()=>{l(),c(),d(),u(),g(),window.AOS&&AOS.init({duration:700,once:!0})});})();
+(() => {
+  // backend/frontend/src/js/app.js
+  function initCharts() {
+    if (!window.Chart) return;
+    const velocity = document.getElementById("velocityChart");
+    if (velocity) {
+      new Chart(velocity, {
+        type: "line",
+        data: {
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+          datasets: [{
+            label: "Tasks Completed",
+            data: [6, 8, 7, 11, 9, 13],
+            borderColor: "#e8b84b",
+            backgroundColor: "rgba(232,184,75,.16)",
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+    }
+    const project = document.getElementById("projectChart");
+    if (project) {
+      new Chart(project, {
+        type: "doughnut",
+        data: {
+          labels: ["Done", "In Progress", "Todo"],
+          datasets: [{ data: [48, 32, 20], backgroundColor: ["#22c55e", "#1d4ed8", "#f59e0b"] }]
+        },
+        options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+      });
+    }
+    const report = document.getElementById("reportChart");
+    if (report) {
+      new Chart(report, {
+        type: "bar",
+        data: {
+          labels: ["Design", "Frontend", "Backend", "QA", "Ops"],
+          datasets: [{ label: "Hours", data: [42, 55, 48, 36, 29], backgroundColor: "#1d4ed8" }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+    }
+  }
+  function initKanban() {
+    const cards = document.querySelectorAll(".kanban-card");
+    const columns = document.querySelectorAll(".kanban-column");
+    cards.forEach((card) => {
+      card.addEventListener("dragstart", () => card.classList.add("opacity-50"));
+      card.addEventListener("dragend", () => card.classList.remove("opacity-50"));
+    });
+    columns.forEach((col) => {
+      col.addEventListener("dragover", (e) => e.preventDefault());
+      col.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const dragged = document.querySelector(".kanban-card.opacity-50");
+        if (dragged) col.appendChild(dragged);
+      });
+    });
+  }
+  function initTaskFilters() {
+    const search = document.getElementById("taskSearch");
+    if (!search) return;
+    search.addEventListener("input", () => {
+      const query = search.value.toLowerCase();
+      document.querySelectorAll("[data-task-row]").forEach((row) => {
+        row.classList.toggle("d-none", !row.textContent.toLowerCase().includes(query));
+      });
+    });
+  }
+  function initNotificationSocket() {
+    const widget = document.getElementById("notification-widget");
+    if (!widget) return;
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const socket = new WebSocket(`${protocol}://${window.location.host}/ws/notifications/`);
+    socket.addEventListener("message", (event) => {
+      const payload = JSON.parse(event.data);
+      updateNotificationCount(payload.unread_count);
+      if (payload.event === "notification_summary") return;
+      prependNotification(payload);
+    });
+  }
+  function updateNotificationCount(count) {
+    const badge = document.getElementById("notification-count");
+    if (!badge) return;
+    const value = Number(count || 0);
+    badge.textContent = value;
+    badge.classList.toggle("hidden", value === 0);
+  }
+  function prependNotification(payload) {
+    const list = document.getElementById("notification-dropdown-list");
+    if (!list) return;
+    const empty = list.querySelector("p");
+    if (empty) empty.remove();
+    const href = payload.action_url || "#";
+    const item = document.createElement("a");
+    item.href = href;
+    item.className = "block w-full border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800";
+    item.innerHTML = `
+    <span class="text-sm font-semibold text-brand-300">${escapeHtml(payload.title)}</span>
+    <span class="mt-1 block text-xs text-slate-500">${escapeHtml(payload.message)}</span>
+  `;
+    list.prepend(item);
+  }
+  function escapeHtml(value) {
+    return String(value || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    initCharts();
+    initKanban();
+    initTaskFilters();
+    initNotificationSocket();
+    if (window.AOS) AOS.init({ duration: 700, once: true });
+  });
+})();

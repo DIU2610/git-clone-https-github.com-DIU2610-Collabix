@@ -1,0 +1,255 @@
+{% extends "layouts/dashboard.html" %}
+{% load static %}
+
+{% block title %}Analytics | {{ APP_NAME }}{% endblock title %}
+
+{% block content %}
+{% include "components/page_header.html" with eyebrow="Data & Insights" title="Analytics" %}
+
+<!-- Filters -->
+<form method="get" class="mb-6 flex flex-wrap items-center gap-3">
+    <div class="flex rounded-xl border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-ink-900/70">
+        <button name="days" value="7" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {% if selected_days == 7 %}bg-brand-400 text-ink-950{% else %}text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white{% endif %}">7D</button>
+        <button name="days" value="30" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {% if selected_days == 30 %}bg-brand-400 text-ink-950{% else %}text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white{% endif %}">30D</button>
+        <button name="days" value="90" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {% if selected_days == 90 %}bg-brand-400 text-ink-950{% else %}text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white{% endif %}">90D</button>
+        <button name="days" value="365" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {% if selected_days == 365 %}bg-brand-400 text-ink-950{% else %}text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white{% endif %}">1Y</button>
+    </div>
+    <select name="department" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 dark:border-white/10 dark:bg-ink-900/70 dark:text-slate-300">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+            <option value="{{ dept.id }}" {% if request.GET.department == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>
+        {% endfor %}
+    </select>
+    <noscript><button type="submit" class="btn-primary px-4 py-2 text-xs">Apply</button></noscript>
+</form>
+
+<!-- Metric cards -->
+<div class="mb-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+    {% include "components/stat_card.html" with label="Active Users" value=metrics.total_users caption="Registered & active" %}
+    {% include "components/stat_card.html" with label="Active Projects" value=metrics.active_projects caption="In progress or planning" %}
+    {% include "components/stat_card.html" with label="Tasks Completed" value=metrics.tasks_completed caption="In selected period" %}
+    {% include "components/stat_card.html" with label="Completion Rate" value=metrics.avg_completion_rate|floatformat:1|add:"%" caption="Excl. cancelled" %}
+</div>
+
+<!-- Secondary KPI row -->
+<div class="mb-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+    {% include "components/stat_card.html" with label="Overdue Tasks" value=overdue_tasks_count badge="Needs attention" %}
+    {% include "components/stat_card.html" with label="Total Notifications" value=total_notifications caption="In selected period" %}
+</div>
+
+<!-- Chart grid -->
+<div class="grid gap-6 xl:grid-cols-2">
+    <!-- Task Completion Trend -->
+    <section class="workspace-card p-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Trend</p>
+            <h3 class="font-display mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">Task Completion Trend</h3>
+        </div>
+        <div class="mt-4">
+            <canvas id="taskCompletionChart" height="180"></canvas>
+        </div>
+    </section>
+
+    <!-- Tasks by Status -->
+    <section class="workspace-card p-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Distribution</p>
+            <h3 class="font-display mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">Tasks by Status</h3>
+        </div>
+        <div class="mt-4 flex items-center justify-center">
+            <canvas id="tasksByStatusChart" height="180" class="max-h-[220px]"></canvas>
+        </div>
+    </section>
+
+    <!-- Project Status -->
+    <section class="workspace-card p-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Portfolio</p>
+            <h3 class="font-display mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">Project Status</h3>
+        </div>
+        <div class="mt-4">
+            <canvas id="projectStatusChart" height="180"></canvas>
+        </div>
+    </section>
+
+    <!-- Department Workforce -->
+    <section class="workspace-card p-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Workforce</p>
+            <h3 class="font-display mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">Department Headcount</h3>
+        </div>
+        <div class="mt-4 flex items-center justify-center">
+            <canvas id="deptWorkforceChart" height="180" class="max-h-[220px]"></canvas>
+        </div>
+    </section>
+
+    <!-- User Activity Trend -->
+    <section class="workspace-card p-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Engagement</p>
+            <h3 class="font-display mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">User Activity</h3>
+        </div>
+        <div class="mt-4">
+            <canvas id="userActivityChart" height="180"></canvas>
+        </div>
+    </section>
+
+    <!-- Milestone Progress -->
+    <section class="workspace-card p-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Milestones</p>
+            <h3 class="font-display mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">Milestone Status</h3>
+        </div>
+        <div class="mt-4">
+            <canvas id="milestoneChart" height="180"></canvas>
+        </div>
+    </section>
+
+    <!-- Tasks by Priority -->
+    <section class="workspace-card p-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Priority</p>
+            <h3 class="font-display mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">Tasks by Priority</h3>
+        </div>
+        <div class="mt-4">
+            <canvas id="priorityChart" height="180"></canvas>
+        </div>
+    </section>
+
+    <!-- Employee Status Breakdown -->
+    <section class="workspace-card p-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Workforce</p>
+            <h3 class="font-display mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">Employee Status</h3>
+        </div>
+        <div class="mt-4 flex items-center justify-center">
+            <canvas id="employeeStatusChart" height="180" class="max-h-[220px]"></canvas>
+        </div>
+    </section>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+{{ task_completion_trend|json_script:"data-task-completion" }}
+{{ tasks_by_status|json_script:"data-tasks-status" }}
+{{ projects_by_status|json_script:"data-projects-status" }}
+{{ department_workforce|json_script:"data-dept-workforce" }}
+{{ user_activity_trend|json_script:"data-user-activity" }}
+{{ milestone_progress|json_script:"data-milestone" }}
+{{ tasks_by_priority|json_script:"data-tasks-priority" }}
+{{ employee_status_breakdown|json_script:"data-employee-status" }}
+<script>
+(function() {
+    function initAnalyticsCharts() {
+        if (typeof Chart === 'undefined') { setTimeout(initAnalyticsCharts, 200); return; }
+
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.borderColor = 'rgba(148,163,184,0.15)';
+
+        function colors(count) {
+            const palette = ['#e8b84b','#f59e0b','#3b82f6','#10b981','#8b5cf6','#ef4444','#06b6d4','#ec4899'];
+            return Array.from({length: count}, (_,i) => palette[i % palette.length]);
+        }
+
+        function darken(hex, amt) {
+            let c = parseInt(hex.slice(1),16);
+            let r = Math.max(0,(c>>16)-amt), g = Math.max(0,((c>>8)&255)-amt), b = Math.max(0,(c&255)-amt);
+            return `rgb(${r},${g},${b})`;
+        }
+
+        function parseData(id) {
+            const el = document.getElementById(id);
+            if (!el) return {labels:[], data:[]};
+            try { return JSON.parse(el.textContent); } catch(e) { return {labels:[], data:[]}; }
+        }
+
+        // 1. Task Completion Trend (Line)
+        const tc = parseData('data-task-completion');
+        if (tc.labels.length && document.getElementById('taskCompletionChart')) {
+            new Chart(document.getElementById('taskCompletionChart'), {
+                type: 'line',
+                data: { labels: tc.labels, datasets: [{ label: 'Completed', data: tc.data, borderColor: '#e8b84b', backgroundColor: 'rgba(232,184,75,0.1)', fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: '#e8b84b' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.08)' } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } } } }
+            });
+        }
+
+        // 2. Tasks by Status (Doughnut)
+        const ts = parseData('data-tasks-status');
+        if (ts.labels.length && document.getElementById('tasksByStatusChart')) {
+            new Chart(document.getElementById('tasksByStatusChart'), {
+                type: 'doughnut',
+                data: { labels: ts.labels, datasets: [{ data: ts.data, backgroundColor: colors(ts.labels.length), borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } } }, cutout: '65%' }
+            });
+        }
+
+        // 3. Project Status (Bar)
+        const ps = parseData('data-projects-status');
+        if (ps.labels.length && document.getElementById('projectStatusChart')) {
+            new Chart(document.getElementById('projectStatusChart'), {
+                type: 'bar',
+                data: { labels: ps.labels, datasets: [{ label: 'Projects', data: ps.data, backgroundColor: colors(ps.labels.length), borderRadius: 6, borderSkipped: false }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.08)' } }, x: { grid: { display: false } } } }
+            });
+        }
+
+        // 4. Department Workforce (Doughnut)
+        const dw = parseData('data-dept-workforce');
+        if (dw.labels.length && document.getElementById('deptWorkforceChart')) {
+            new Chart(document.getElementById('deptWorkforceChart'), {
+                type: 'doughnut',
+                data: { labels: dw.labels, datasets: [{ data: dw.data, backgroundColor: colors(dw.labels.length), borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } } }, cutout: '65%' }
+            });
+        }
+
+        // 5. User Activity (Line)
+        const ua = parseData('data-user-activity');
+        if (ua.labels.length && document.getElementById('userActivityChart')) {
+            new Chart(document.getElementById('userActivityChart'), {
+                type: 'line',
+                data: { labels: ua.labels, datasets: [{ label: 'Actions', data: ua.data, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: '#3b82f6' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.08)' } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } } } }
+            });
+        }
+
+        // 6. Milestones (Bar)
+        const ms = parseData('data-milestone');
+        if (ms.labels.length && document.getElementById('milestoneChart')) {
+            new Chart(document.getElementById('milestoneChart'), {
+                type: 'bar',
+                data: { labels: ms.labels, datasets: [{ label: 'Milestones', data: ms.data, backgroundColor: colors(ms.labels.length), borderRadius: 6, borderSkipped: false }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.08)' } }, x: { grid: { display: false } } } }
+            });
+        }
+
+        // 7. Tasks by Priority (Bar)
+        const pr = parseData('data-tasks-priority');
+        if (pr.labels.length && document.getElementById('priorityChart')) {
+            new Chart(document.getElementById('priorityChart'), {
+                type: 'bar',
+                data: { labels: pr.labels, datasets: [{ label: 'Tasks', data: pr.data, backgroundColor: colors(pr.labels.length), borderRadius: 6, borderSkipped: false }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.08)' } }, x: { grid: { display: false } } } }
+            });
+        }
+
+        // 8. Employee Status (Doughnut)
+        const es = parseData('data-employee-status');
+        if (es.labels.length && document.getElementById('employeeStatusChart')) {
+            new Chart(document.getElementById('employeeStatusChart'), {
+                type: 'doughnut',
+                data: { labels: es.labels, datasets: [{ data: es.data, backgroundColor: colors(es.labels.length), borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { padding: 10, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } } }, cutout: '65%' }
+            });
+        }
+    }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAnalyticsCharts);
+    } else {
+        initAnalyticsCharts();
+    }
+})();
+</script>
+{% endblock extra_js %}

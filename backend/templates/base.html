@@ -1,37 +1,11 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en" class="h-full"
-      x-data="{
-          sidebarOpen: false,
-          darkMode: localStorage.getItem('collabix-theme') === 'dark',
-
-          toggleTheme() {
-              this.darkMode = !this.darkMode;
-
-              if (this.darkMode) {
-                  document.documentElement.classList.add('dark');
-                  localStorage.setItem('collabix-theme', 'dark');
-              } else {
-                  document.documentElement.classList.remove('dark');
-                  localStorage.setItem('collabix-theme', 'light');
-              }
-          }
-      }"
-      x-init="
-          if (darkMode) {
-              document.documentElement.classList.add('dark')
-          } else {
-              document.documentElement.classList.remove('dark')
-          }
-      "><head>
+<html lang="en" class="h-full" x-data="collabApp()">
+<head>
     <script>
         (function() {
-            const theme = localStorage.getItem('collabix-theme') || 'light';
-            if (theme === 'dark') {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
+            var theme = localStorage.getItem('collabix-theme') || 'light';
+            document.documentElement.classList.toggle('dark', theme === 'dark');
         })();
     </script>
     <meta charset="utf-8">
@@ -42,6 +16,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'dist/css/app.css' %}">
+    <style>
+        .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: rgb(148 163 184 / 0.3); border-radius: 4px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgb(148 163 184 / 0.5); }
+        .dark .scrollbar-thin::-webkit-scrollbar-thumb { background: rgb(71 85 105 / 0.5); }
+        .dark .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgb(71 85 105 / 0.7); }
+    </style>
     {% block extra_css %}{% endblock extra_css %}
 </head>
 <body class="min-h-full">
@@ -58,6 +40,111 @@
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script defer src="{% static 'dist/js/app.js' %}"></script>
+    <script>
+        function getCookie(name) {
+            var value = null;
+            if (document.cookie && document.cookie !== '') {
+                var cookies = document.cookie.split(';');
+                for (var i = 0; i < cookies.length; i++) {
+                    var cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        value = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return value;
+        }
+
+        function collabApp() {
+            return {
+                sidebarOpen: false,
+                darkMode: localStorage.getItem('collabix-theme') === 'dark',
+
+                toggleTheme() {
+                    this.darkMode = !this.darkMode;
+                    var theme = this.darkMode ? 'dark' : 'light';
+                    document.documentElement.classList.toggle('dark', this.darkMode);
+                    localStorage.setItem('collabix-theme', theme);
+                },
+
+                init() {
+                    if (this.darkMode) {
+                        document.documentElement.classList.add('dark');
+                    } else {
+                        document.documentElement.classList.remove('dark');
+                    }
+                }
+            };
+        }
+
+        function notificationDropdown() {
+            return {
+                open: false,
+                unreadCount: {{ unread_count|default:0 }},
+                notifications: [],
+                csrfToken: getCookie('csrftoken'),
+
+                toggle() {
+                    this.open = !this.open;
+                    if (this.open) {
+                        this.fetchNotifications();
+                    }
+                },
+
+                close() {
+                    this.open = false;
+                },
+
+                fetchNotifications() {
+                    var self = this;
+                    fetch('/notifications/api/summary/')
+                        .then(function(r) { return r.json(); })
+                        .then(function(data) {
+                            self.notifications = data.notifications || [];
+                            self.unreadCount = data.unread_count || 0;
+                        })
+                        .catch(function() {});
+                },
+
+                markRead(id) {
+                    var self = this;
+                    fetch('/notifications/' + id + '/read/', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': self.csrfToken,
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: 'response_scope=dropdown'
+                    }).then(function() {
+                        self.fetchNotifications();
+                    }).catch(function() {});
+                },
+
+                markAllRead() {
+                    var self = this;
+                    fetch('/notifications/read-all/', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': self.csrfToken,
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: 'response_scope=dropdown'
+                    }).then(function() {
+                        self.fetchNotifications();
+                    }).catch(function() {});
+                }
+            };
+        }
+
+        function accountMenu() {
+            return {
+                open: false,
+                toggle() { this.open = !this.open; },
+                close() { this.open = false; }
+            };
+        }
+    </script>
     {% block extra_js %}{% endblock extra_js %}
 </body>
 </html>

@@ -1,36 +1,26 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from .forms import EmailAuthenticationForm
-from .views import ProfileUpdateView, ProfileView
+from .views import (
+    LoginView,
+    ProfileUpdateView,
+    ProfileView,
+    RegisterView,
+    forgot_password_otp,
+    login_history_view,
+    reset_password,
+    verify_otp,
+)
 
 app_name = "accounts"
 
 urlpatterns = [
-    path(
-        "login/",
-        auth_views.LoginView.as_view(
-            template_name="accounts/login.html",
-            authentication_form=EmailAuthenticationForm,
-            redirect_authenticated_user=True,
-        ),
-        name="login",
-    ),
-    path(
-        "logout/",
-        auth_views.LogoutView.as_view(next_page=reverse_lazy("accounts:login")),
-        name="logout",
-    ),
-    path(
-        "forgot-password/",
-        auth_views.PasswordResetView.as_view(
-            template_name="registration/password_reset_form.html",
-            email_template_name="registration/password_reset_email.html",
-            subject_template_name="registration/password_reset_subject.txt",
-            success_url=reverse_lazy("accounts:password_reset_done"),
-        ),
-        name="password_reset",
-    ),
+    path("login/", LoginView.as_view(), name="login"),
+    path("logout/", auth_views.LogoutView.as_view(next_page=reverse_lazy("accounts:login")), name="logout"),
+    path("register/", RegisterView.as_view(), name="register"),
+    path("forgot-password/", forgot_password_otp, name="forgot_password_otp"),
+    path("verify-otp/", verify_otp, name="verify_otp"),
+    path("reset-password/", reset_password, name="reset_password"),
     path(
         "forgot-password/done/",
         auth_views.PasswordResetDoneView.as_view(
@@ -70,4 +60,5 @@ urlpatterns = [
     ),
     path("profile/", ProfileView.as_view(), name="profile"),
     path("profile/edit/", ProfileUpdateView.as_view(), name="profile_update"),
+    path("login-history/", login_history_view, name="login_history"),
 ]

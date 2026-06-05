@@ -1,330 +1,140 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en" x-data="loginPageRoot()" :class="darkMode ? 'dark' : 'light'">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Collabix — Employee Login Portal" />
-  <title>Collabix | Employee Login</title>
-
-  <!-- Fonts (same as landing page) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
-
-  <!-- Alpine.js -->
-  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-  <!-- Shared stylesheet -->
-  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
-  <!-- Login-specific styles -->
-  <link rel="stylesheet" href="{% static 'css/login.css' %}" />
+  <title>Collabix | Sign In</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: { brand: { DEFAULT: '#e8b84b', 50: '#fdf5e6', 100: '#f9e5b8', 200: '#f4d48a', 300: '#eec45c', 400: '#e8b84b', 500: '#d4a032', 600: '#b8882a', 700: '#9c7022', 800: '#80581a', 900: '#644012' }, ink: { DEFAULT: '#0f172a', 50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 300: '#cbd5e1', 400: '#94a3b8', 500: '#64748b', 600: '#475569', 700: '#334155', 800: '#1e293b', 900: '#0f172a' } },
+          fontFamily: { sans: ['DM Sans', 'sans-serif'], display: ['Syne', 'sans-serif'] },
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'DM Sans', sans-serif; }
+    h1, h2, h3, .font-display { font-family: 'Syne', sans-serif; }
+    .gradient-text { background: linear-gradient(135deg, #e8b84b, #d4a032); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .btn-primary { background: linear-gradient(135deg, #e8b84b, #d4a032); color: #0f172a; font-weight: 600; transition: all 0.2s; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(232, 184, 75, 0.35); }
+    .input-field { transition: all 0.2s; }
+    .input-field:focus { border-color: #e8b84b; box-shadow: 0 0 0 3px rgba(232, 184, 75, 0.15); }
+    .input-field.error { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15); }
+    .input-field.success { border-color: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: fadeIn 0.4s ease-out; }
+  </style>
 </head>
-
-<body>
-
-  <!-- ========== LOADING SCREEN ========== -->
-  <div id="loader" class="loader" x-show="loading">
-    <div class="loader-inner">
-      <div class="loader-logo">
-        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-          <rect x="4"  y="4"  width="18" height="18" rx="4" fill="var(--accent)" opacity="0.9"/>
-          <rect x="26" y="4"  width="18" height="18" rx="4" fill="var(--accent)" opacity="0.5"/>
-          <rect x="4"  y="26" width="18" height="18" rx="4" fill="var(--accent)" opacity="0.5"/>
-          <rect x="26" y="26" width="18" height="18" rx="4" fill="var(--accent)" opacity="0.9"/>
-        </svg>
-        <span>Collabix</span>
+<body class="bg-ink-900 text-white min-h-screen flex">
+  <div class="hidden lg:flex w-1/2 bg-gradient-to-br from-ink-900 via-ink-800 to-ink-900 items-center justify-center p-12 relative overflow-hidden">
+    <div class="absolute inset-0 opacity-5" style="background-image: radial-gradient(circle at 25% 50%, #e8b84b 0%, transparent 50%), radial-gradient(circle at 75% 50%, #e8b84b 0%, transparent 50%);"></div>
+    <div class="relative max-w-lg">
+      <div class="flex items-center gap-3 mb-10">
+        <div class="w-10 h-10 rounded-lg bg-brand flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.5"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5" opacity="0.7"/><rect x="3" y="14" width="7" height="7" rx="1.5" opacity="0.7"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </div>
+        <span class="text-2xl font-display font-bold">Collabix</span>
       </div>
-      <div class="loader-bar"><div class="loader-progress"></div></div>
+      <h1 class="text-4xl font-display font-bold mb-4 leading-tight">Welcome back to<br/><span class="gradient-text">your workspace</span></h1>
+      <p class="text-ink-400 text-lg leading-relaxed mb-8">Sign in to access your tasks, projects, team collaboration, and everything you need to stay productive.</p>
+      <div class="space-y-4">
+        <div class="flex items-center gap-3 text-ink-300">
+          <svg class="w-5 h-5 text-brand flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Manage tasks and project boards</span>
+        </div>
+        <div class="flex items-center gap-3 text-ink-300">
+          <svg class="w-5 h-5 text-brand flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+          <span>Collaborate with your team in real-time</span>
+        </div>
+        <div class="flex items-center gap-3 text-ink-300">
+          <svg class="w-5 h-5 text-brand flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Role-based secure access</span>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- ========== AMBIENT BACKGROUND ========== -->
-  <div class="login-bg" aria-hidden="true">
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
-    <div class="blob blob-3"></div>
-    <div class="grid-overlay"></div>
-  </div>
-
-  <!-- ========== PAGE LAYOUT ========== -->
-  <div class="login-page">
-
-    <!-- ── Left Panel (branding) ── -->
-    <aside class="login-aside" aria-hidden="true">
-      <div class="aside-inner">
-
-        <!-- Logo -->
-        <a href="{% url 'dashboard:landing' %}" class="logo aside-logo">
-          <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
-            <rect x="4"  y="4"  width="18" height="18" rx="4" fill="var(--accent)"/>
-            <rect x="26" y="4"  width="18" height="18" rx="4" fill="var(--accent)" opacity="0.55"/>
-            <rect x="4"  y="26" width="18" height="18" rx="4" fill="var(--accent)" opacity="0.55"/>
-            <rect x="26" y="26" width="18" height="18" rx="4" fill="var(--accent)"/>
-          </svg>
-          <span class="logo-text">Collabix</span>
-        </a>
-
-        <!-- Headline -->
-        <div class="aside-headline">
-          <div class="section-badge aside-badge">
-            <span class="badge-dot"></span>
-            Employee Portal
-          </div>
-          <h1 class="aside-heading">
-            Your Workspace<br/>
-            <span class="gradient-text">Awaits You</span>
-          </h1>
-          <p class="aside-sub">
-            Sign in to access your tasks, team channels, projects, and everything Collabix has to offer — all in one secure place.
-          </p>
+  <div class="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-10">
+    <div class="w-full max-w-md animate-in">
+      <div class="lg:hidden flex items-center gap-3 mb-10 justify-center">
+        <div class="w-9 h-9 rounded-lg bg-brand flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.5"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5" opacity="0.7"/><rect x="3" y="14" width="7" height="7" rx="1.5" opacity="0.7"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
         </div>
-
-        <!-- Feature bullets -->
-        <ul class="aside-features" role="list">
-          <li class="aside-feature">
-            <div class="af-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            </div>
-            <span>Manage tasks &amp; project boards</span>
-          </li>
-          <li class="aside-feature">
-            <div class="af-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
-            </div>
-            <span>Collaborate with your team</span>
-          </li>
-          <li class="aside-feature">
-            <div class="af-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </div>
-            <span>Role-based secure access</span>
-          </li>
-          <li class="aside-feature">
-            <div class="af-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            </div>
-            <span>Real-time analytics &amp; insights</span>
-          </li>
-        </ul>
-
-        <!-- Mini stats -->
-        <div class="aside-stats">
-          <div class="aside-stat">
-            <strong>520+</strong>
-            <span>Employees</span>
-          </div>
-          <div class="stat-divider"></div>
-          <div class="aside-stat">
-            <strong>130+</strong>
-            <span>Projects</span>
-          </div>
-          <div class="stat-divider"></div>
-          <div class="aside-stat">
-            <strong>47%</strong>
-            <span>Productivity ↑</span>
-          </div>
-        </div>
-
-      </div>
-    </aside>
-
-    <!-- ── Right Panel (login form) ── -->
-    <main class="login-main" id="main-content">
-
-      <!-- Top bar: theme toggle + back link -->
-      <div class="login-topbar">
-        <a href="{% url 'dashboard:landing' %}" class="back-link" aria-label="Back to homepage">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-          Back to site
-        </a>
-        <button
-          class="theme-toggle"
-          @click="darkMode = !darkMode"
-          :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
-        >
-          <span x-show="darkMode" aria-hidden="true">☀</span>
-          <span x-show="!darkMode" aria-hidden="true">☾</span>
-        </button>
+        <span class="text-xl font-display font-bold">Collabix</span>
       </div>
 
-      <!-- Mobile-only logo -->
-      <a href="{% url 'dashboard:landing' %}" class="logo login-mobile-logo" aria-label="Collabix Home">
-        <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
-          <rect x="4"  y="4"  width="18" height="18" rx="4" fill="var(--accent)"/>
-          <rect x="26" y="4"  width="18" height="18" rx="4" fill="var(--accent)" opacity="0.55"/>
-          <rect x="4"  y="26" width="18" height="18" rx="4" fill="var(--accent)" opacity="0.55"/>
-          <rect x="26" y="26" width="18" height="18" rx="4" fill="var(--accent)"/>
-        </svg>
-        <span class="logo-text">Collabix</span>
-      </a>
+      <h2 class="text-2xl font-display font-bold mb-1">Sign in</h2>
+      <p class="text-ink-400 mb-8">Enter your credentials to access your account</p>
 
-      <!-- ── Form Card ── -->
-      <div class="login-card reveal" x-data="loginForm()">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="flex items-center gap-2 p-4 mb-6 rounded-xl text-sm {% if message.tags == 'error' %}bg-red-500/10 border border-red-500/20 text-red-400{% else %}bg-brand/10 border border-brand/20 text-brand{% endif %}">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              {% if message.tags == 'error' %}<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+              {% else %}<polyline points="20 6 9 17 4 12"/>{% endif %}
+            </svg>
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
 
-        <div class="login-card-header">
-          <h2 class="login-title">Welcome back</h2>
-          <p class="login-subtitle">Sign in to your employee account</p>
-        </div>
-
-        <!-- Success banner (shown after login) -->
-        <div
-          class="form-banner success"
-          x-show="successMsg"
-          x-transition:enter="fade-in"
-          role="status"
-          aria-live="polite"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-          <span x-text="successMsg"></span>
-        </div>
-
-        <!-- Error banner -->
-        {% if form.non_field_errors %}
-        <div class="form-banner error" role="alert" aria-live="assertive">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      {% if form.non_field_errors %}
+        <div class="flex items-center gap-2 p-4 mb-6 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
           <span>{{ form.non_field_errors|striptags }}</span>
         </div>
-        {% endif %}
-        <div
-          class="form-banner error"
-          x-show="errorMsg"
-          x-transition:enter="fade-in"
-          role="alert"
-          aria-live="assertive"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <span x-text="errorMsg"></span>
+      {% endif %}
+
+      <form method="post" class="space-y-5" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_page }}" />
+
+        <div>
+          <label for="id_username" class="block text-sm font-medium text-ink-300 mb-1.5">Work Email</label>
+          <div class="relative">
+            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <input type="email" name="username" id="id_username" value="{{ form.username.value|default:'' }}" placeholder="you@company.com" autocomplete="email" required
+              class="input-field w-full pl-11 pr-4 py-3 rounded-xl bg-ink-800 border border-ink-700 text-white placeholder-ink-500 text-sm outline-none {% if form.username.errors %}error{% endif %}" />
+          </div>
+          {% if form.username.errors %}<p class="mt-1.5 text-xs text-red-400">{{ form.username.errors|striptags }}</p>{% endif %}
         </div>
 
-        <form
-          class="login-form"
-          method="post"
-          aria-label="Employee login form"
-          novalidate
-        >
-          {% csrf_token %}
-
-          <!-- Email -->
-          <div class="form-group{% if form.username.errors %} has-error{% endif %}" :class="{ 'has-error': errors.email, 'has-success': touched.email && !errors.email }">
-            <label for="login-email">Work Email</label>
-            <div class="input-wrap">
-              <span class="input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-              </span>
-              <input
-                type="email"
-                id="login-email"
-                name="username"
-                placeholder="you@company.com"
-                autocomplete="email"
-                value="{{ form.username.value|default:'' }}"
-                x-model="fields.email"
-                @blur="validateEmail"
-                :aria-describedby="errors.email ? 'email-error' : {% if form.username.errors %}'email-error'{% else %}null{% endif %}"
-                :aria-invalid="errors.email ? 'true' : {% if form.username.errors %}'true'{% else %}'false'{% endif %}"
-              />
-              <span class="input-status" x-show="touched.email && !errors.email" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-            </div>
-            {% if form.username.errors %}
-            <span class="field-error" id="email-error" role="alert">{{ form.username.errors|striptags }}</span>
-            {% else %}
-            <span class="field-error" id="email-error" x-show="errors.email" x-text="errors.email" role="alert"></span>
-            {% endif %}
+        <div>
+          <label for="id_password" class="block text-sm font-medium text-ink-300 mb-1.5">Password</label>
+          <div class="relative">
+            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" name="password" id="id_password" placeholder="Enter your password" autocomplete="current-password" required
+              class="input-field w-full pl-11 pr-4 py-3 rounded-xl bg-ink-800 border border-ink-700 text-white placeholder-ink-500 text-sm outline-none {% if form.password.errors %}error{% endif %}" />
           </div>
+          {% if form.password.errors %}<p class="mt-1.5 text-xs text-red-400">{{ form.password.errors|striptags }}</p>{% endif %}
+        </div>
 
-          <!-- Password -->
-          <div class="form-group{% if form.password.errors %} has-error{% endif %}" :class="{ 'has-error': errors.password, 'has-success': touched.password && !errors.password }">
-            <label for="login-password">Password</label>
-            <div class="input-wrap">
-              <span class="input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              </span>
-              <input
-                :type="showPassword ? 'text' : 'password'"
-                id="login-password"
-                name="password"
-                placeholder="Enter your password"
-                autocomplete="current-password"
-                x-model="fields.password"
-                @blur="validatePassword"
-                :aria-describedby="errors.password ? 'password-error' : {% if form.password.errors %}'password-error'{% else %}null{% endif %}"
-                :aria-invalid="errors.password ? 'true' : {% if form.password.errors %}'true'{% else %}'false'{% endif %}"
-              />
-              <button
-                type="button"
-                class="password-toggle"
-                @click="showPassword = !showPassword"
-                :aria-label="showPassword ? 'Hide password' : 'Show password'"
-              >
-                <!-- Eye open -->
-                <svg x-show="!showPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                <!-- Eye closed -->
-                <svg x-show="showPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-              </button>
-            </div>
-            {% if form.password.errors %}
-            <span class="field-error" id="password-error" role="alert">{{ form.password.errors|striptags }}</span>
-            {% else %}
-            <span class="field-error" id="password-error" x-show="errors.password" x-text="errors.password" role="alert"></span>
-            {% endif %}
-          </div>
+        <div class="flex items-center justify-between text-sm">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" name="remember" id="id_remember" checked class="w-4 h-4 rounded border-ink-600 bg-ink-800 text-brand focus:ring-brand/50" />
+            <span class="text-ink-400">Remember me</span>
+          </label>
+          <a href="{% url 'accounts:forgot_password_otp' %}" class="text-brand hover:text-brand-300 transition-colors">Forgot password?</a>
+        </div>
 
-          <!-- Remember me + Forgot password -->
-          <div class="form-row-flex">
-            <label class="checkbox-label">
-              <input
-                type="checkbox"
-                class="checkbox-input"
-                name="remember"
-                x-model="fields.remember"
-              />
-              <span class="checkbox-custom" aria-hidden="true"></span>
-              Remember me
-            </label>
-            <a href="{% url 'accounts:password_reset' %}" class="forgot-link">
-              Forgot password?
-            </a>
-          </div>
+        <button type="submit" class="btn-primary w-full py-3.5 rounded-xl text-base">Sign In</button>
+      </form>
 
-          <!-- Submit -->
-          <div class="form-submit-row">
-            <button
-              type="submit"
-              class="btn btn-primary btn-lg login-btn"
-              :disabled="submitting"
-              :class="{ 'is-loading': submitting }"
-            >
-              <span>Sign In</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </button>
-          </div>
-
-        </form>
-
-        <!-- Sign up link -->
-        <p class="login-footer-note">
-          New employee?
-          <a href="mailto:it-support@yourcompany.com" class="signup-link">Contact IT to get access</a>
-        </p>
-
-      </div>
-      <!-- /login-card -->
-
-      <!-- Page footer note -->
-      <p class="login-page-footer">
-        &copy; <span id="year"></span> Collabix &mdash; Internal use only.
-        <a href="#">Privacy Policy</a> &middot; <a href="#">IT Support</a>
+      <p class="mt-8 text-center text-sm text-ink-500">
+        New employee?
+        <a href="{% url 'accounts:register' %}" class="text-brand hover:text-brand-300 transition-colors font-medium">Create an account</a>
       </p>
-
-    </main>
-    <!-- /login-main -->
-
+      <p class="mt-6 text-center text-xs text-ink-600">&copy; <span id="year"></span> Collabix &mdash; Internal use only.</p>
+    </div>
   </div>
-  <!-- /login-page -->
 
-  <script src="{% static 'js/login.js' %}"></script>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>
 </html>

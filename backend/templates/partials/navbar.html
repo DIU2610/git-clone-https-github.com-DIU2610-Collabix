@@ -1,39 +1,119 @@
-<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-ink-900">
-    <div class="flex items-center justify-between px-4 py-4 sm:px-6 lg:px-8 text-slate-800 dark:text-slate-100">
-        <div class="flex flex-1 items-center gap-3">
-            <button class="btn-secondary px-3 py-2 lg:hidden" x-on:click="sidebarOpen = true">
-                Menu
-            </button>
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500 dark:text-brand-400">
-                    Internal workflow management
-                </p>
-                <h2 class="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
-                    Operations Dashboard
-                </h2>
-            </div>
-        </div>
+<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-xl dark:border-white/5 dark:bg-ink-900/80">
+  <div class="flex items-center justify-between px-4 py-2.5 sm:px-6 lg:px-8">
 
-        <!-- Removed Search Bar and Ping API button -->
-        <div class="flex items-center gap-3 text-slate-700 dark:text-slate-200">
-            {% if request.user.is_authenticated %}
-                <div hx-get="{% url 'notifications:dropdown' %}" hx-trigger="load, every 30s" hx-swap="innerHTML"></div>
-            {% endif %}
-            {% if request.user.is_authenticated %}
-                <span class="hidden text-sm font-semibold text-slate-500 dark:text-slate-300 sm:inline">{{ request.user.full_name }}</span>
-            {% endif %}
-            <button class="btn-secondary px-3 py-2" x-on:click="toggleTheme()" :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'">
-                <span x-show="darkMode">☀ Light</span>
-                <span x-show="!darkMode">☾ Dark</span>
-            </button>
-            {% if request.user.is_authenticated %}
-                <form method="post" action="{% url 'accounts:logout' %}">
-                    {% csrf_token %}
-                    <button class="btn-primary px-3 py-2">
-                        Logout
-                    </button>
-                </form>
-            {% endif %}
-        </div>
+    <!-- Left: mobile hamburger + branding -->
+    <div class="flex items-center gap-4">
+      <button class="flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-ink-800 lg:hidden" x-on:click="sidebarOpen = true" aria-label="Open sidebar">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="hidden sm:block">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.25em] text-brand-500 dark:text-brand-400">{{ APP_NAME }}</p>
+        <h2 class="font-display text-lg font-bold text-slate-900 dark:text-white">{{ page_title|default:"Dashboard" }}</h2>
+      </div>
     </div>
+
+    <!-- Right: notifications + theme + account -->
+    <div class="flex items-center gap-1 sm:gap-2">
+
+      {% if request.user.is_authenticated %}
+      <!-- Notifications -->
+      <div class="relative" x-data="notificationDropdown()">
+        <button x-on:click="toggle()" class="relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-ink-800 dark:hover:text-slate-200 transition-colors" aria-label="Notifications">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span x-show="unreadCount > 0" class="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold leading-none text-ink-950" x-text="unreadCount > 99 ? '99+' : unreadCount"></span>
+        </button>
+
+        <div x-show="open" x-on:click.outside="close()" x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="translate-y-2 opacity-0" x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="translate-y-2 opacity-0" class="absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-white/10 dark:bg-ink-800 dark:shadow-workspace" style="display: none;">
+          <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-white/10">
+            <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white">Notifications</h3>
+            <div class="flex items-center gap-2">
+              <span x-show="unreadCount > 0" class="text-xs text-ink-400" x-text="unreadCount + ' unread'"></span>
+              <button x-on:click="markAllRead" x-show="unreadCount > 0" class="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 transition-colors">Mark all read</button>
+            </div>
+          </div>
+          <div class="max-h-80 overflow-y-auto">
+            <template x-for="n in notifications" :key="n.id">
+              <div class="group relative flex items-start gap-3 border-b border-slate-100 px-4 py-3 hover:bg-slate-50 dark:border-white/5 dark:hover:bg-white/[0.03] transition-colors">
+                <a :href="n.action_url || '#'" class="flex-1 min-w-0">
+                  <p class="text-sm" :class="n.is_read ? 'font-medium text-slate-600 dark:text-slate-400' : 'font-bold text-slate-900 dark:text-white'" x-text="n.title"></p>
+                  <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-500 line-clamp-2" x-text="n.message"></p>
+                </a>
+                <button x-on:click="markRead(n.id)" class="mt-0.5 flex-shrink-0 rounded-lg p-1 text-slate-400 opacity-0 group-hover:opacity-100 hover:bg-slate-200 hover:text-slate-600 dark:hover:bg-ink-700 dark:hover:text-slate-300 transition-all" aria-label="Mark as read">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                </button>
+              </div>
+            </template>
+            <div x-show="notifications.length === 0" class="flex flex-col items-center px-4 py-10 text-center">
+              <svg class="mb-3 h-10 w-10 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <p class="text-sm font-medium text-slate-500 dark:text-slate-400">No notifications yet</p>
+              <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">We'll let you know when something arrives.</p>
+            </div>
+          </div>
+          <a href="{% url 'notifications:center' %}" class="flex items-center justify-center gap-1.5 border-t border-slate-200 px-4 py-3 text-sm font-semibold text-brand-600 hover:bg-slate-50 dark:border-white/10 dark:text-brand-400 dark:hover:bg-white/[0.03] transition-colors">
+            View all notifications
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Theme Toggle -->
+      <button x-on:click="toggleTheme()" class="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-ink-800 dark:hover:text-slate-200 transition-colors" :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'">
+        <svg x-show="!darkMode" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg x-show="darkMode" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+
+      {% if request.user.is_authenticated %}
+      <!-- Account Menu -->
+      <div class="relative" x-data="accountMenu()">
+        <button x-on:click="toggle()" class="flex items-center gap-2 rounded-xl p-1 pr-2.5 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-ink-800 transition-colors" aria-label="Account menu">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500/15 text-sm font-bold text-brand-600 dark:text-brand-400">
+            {% if request.user.profile_image %}
+            <img src="{{ request.user.profile_image.url }}" alt="" class="h-8 w-8 rounded-lg object-cover" />
+            {% else %}
+            <span>{{ request.user.full_name|first|upper }}</span>
+            {% endif %}
+          </div>
+          <span class="hidden text-sm font-medium sm:inline">{{ request.user.full_name }}</span>
+          <svg class="hidden h-4 w-4 text-slate-400 sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div x-show="open" x-on:click.outside="close()" x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="translate-y-2 opacity-0" x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="translate-y-2 opacity-0" class="absolute right-0 top-11 z-50 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-white/10 dark:bg-ink-800 dark:shadow-workspace" style="display: none;">
+          <div class="border-b border-slate-200 px-4 py-3 dark:border-white/10">
+            <p class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ request.user.full_name }}</p>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">{{ request.user.email }}</p>
+          </div>
+          <div class="p-1.5">
+            <a href="{% url 'accounts:profile' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-ink-700 transition-colors">
+              <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              My Profile
+            </a>
+            <a href="{% url 'notifications:preferences' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-ink-700 transition-colors">
+              <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Preferences
+            </a>
+            <a href="{% url 'accounts:password_change' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-ink-700 transition-colors">
+              <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Change Password
+            </a>
+          </div>
+          <div class="border-t border-slate-200 p-1.5 dark:border-white/10">
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10 transition-colors">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Sign Out
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <a href="{% url 'accounts:login' %}" class="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-brand-400 transition-colors">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Sign In
+      </a>
+      {% endif %}
+    </div>
+  </div>
 </header>

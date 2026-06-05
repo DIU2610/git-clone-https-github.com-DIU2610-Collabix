@@ -1,9 +1,13 @@
+import logging
+
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 
 from ..models import Notification, NotificationPreference
+
+logger = logging.getLogger(__name__)
 
 
 class NotificationService:
@@ -53,13 +57,16 @@ class NotificationService:
         channel_layer = get_channel_layer()
         if not channel_layer:
             return
-        async_to_sync(channel_layer.group_send)(
-            f"user-notifications-{notification.recipient_id}",
-            {
-                "type": "notify",
-                "payload": NotificationService.payload_for(notification),
-            },
-        )
+        try:
+            async_to_sync(channel_layer.group_send)(
+                f"user-notifications-{notification.recipient_id}",
+                {
+                    "type": "notify",
+                    "payload": NotificationService.payload_for(notification),
+                },
+            )
+        except Exception as e:
+            logger.warning("Failed to broadcast notification: %s", e)
 
     @staticmethod
     def payload_for(notification):
@@ -135,13 +142,16 @@ class NotificationService:
         channel_layer = get_channel_layer()
         if not channel_layer:
             return
-        async_to_sync(channel_layer.group_send)(
-            f"user-notifications-{user.id}",
-            {
-                "type": "notify",
-                "payload": {
-                    "event": "notification_summary",
-                    "unread_count": NotificationService.unread_count(user),
+        try:
+            async_to_sync(channel_layer.group_send)(
+                f"user-notifications-{user.id}",
+                {
+                    "type": "notify",
+                    "payload": {
+                        "event": "notification_summary",
+                        "unread_count": NotificationService.unread_count(user),
+                    },
                 },
-            },
-        )
+            )
+        except Exception as e:
+            logger.warning("Failed to broadcast notification summary: %s", e)

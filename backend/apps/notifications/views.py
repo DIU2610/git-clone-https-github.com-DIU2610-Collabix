@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views import View
@@ -152,3 +153,25 @@ class NotificationPreferenceView(LoginRequiredMixin, FormView):
     def form_valid(self, form):
         form.save()
         return super().form_valid(form)
+
+
+class NotificationSummaryView(LoginRequiredMixin, View):
+    def get(self, request):
+        notifications = NotificationService.recent_for(request.user)
+        data = {
+            "unread_count": NotificationService.unread_count(request.user),
+            "notifications": [
+                {
+                    "id": str(n.pk),
+                    "title": n.title,
+                    "message": n.message,
+                    "notification_type": n.notification_type,
+                    "category": n.category,
+                    "action_url": n.action_url,
+                    "is_read": n.is_read,
+                    "created_at": n.created_at.isoformat(),
+                }
+                for n in notifications
+            ],
+        }
+        return JsonResponse(data)

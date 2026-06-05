@@ -70,6 +70,11 @@ class EmailAuthenticationForm(AuthenticationForm):
             }
         )
     )
+    remember = forms.BooleanField(
+        required=False,
+        initial=True,
+        widget=forms.CheckboxInput(attrs={"class": "checkbox-input"}),
+    )
 
 
 class ProfileUpdateForm(forms.ModelForm):

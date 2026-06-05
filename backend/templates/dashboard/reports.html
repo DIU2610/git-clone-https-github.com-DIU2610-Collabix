@@ -1,0 +1,243 @@
+{% extends "layouts/dashboard.html" %}
+{% load static %}
+
+{% block title %}Reports | {{ APP_NAME }}{% endblock title %}
+
+{% block content %}
+{% include "components/page_header.html" with eyebrow="Documentation & Summaries" title="Reports" %}
+
+<!-- Filters -->
+<form method="get" class="mb-6 flex flex-wrap items-center gap-3">
+    <select name="type" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 dark:border-white/10 dark:bg-ink-900/70 dark:text-slate-200">
+        <option value="employee" {% if report_type == "employee" %}selected{% endif %}>Employee Report</option>
+        <option value="task" {% if report_type == "task" %}selected{% endif %}>Task Report</option>
+        <option value="project" {% if report_type == "project" %}selected{% endif %}>Project Report</option>
+        <option value="attendance" {% if report_type == "attendance" %}selected{% endif %}>Attendance Report</option>
+        <option value="performance" {% if report_type == "performance" %}selected{% endif %}>Performance Report</option>
+    </select>
+
+    <select name="days" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 dark:border-white/10 dark:bg-ink-900/70 dark:text-slate-300">
+        <option value="7" {% if selected_days == 7 %}selected{% endif %}>Last 7 Days</option>
+        <option value="30" {% if selected_days == 30 %}selected{% endif %}>Last 30 Days</option>
+        <option value="90" {% if selected_days == 90 %}selected{% endif %}>Last 90 Days</option>
+        <option value="365" {% if selected_days == 365 %}selected{% endif %}>Last Year</option>
+    </select>
+
+    <select name="department" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 dark:border-white/10 dark:bg-ink-900/70 dark:text-slate-300">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+            <option value="{{ dept.id }}" {% if request.GET.department == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>
+        {% endfor %}
+    </select>
+
+    <button type="submit" class="btn-primary px-4 py-2 text-xs">Generate</button>
+</form>
+
+<!-- Export buttons -->
+<div class="mb-6 flex items-center justify-between">
+    <p class="text-sm font-semibold text-slate-600 dark:text-slate-400">
+        {{ report_data|length }} record{{ report_data|length|pluralize }}
+    </p>
+    <div class="flex gap-2">
+        <button onclick="window.print()" class="btn-secondary px-4 py-2 text-xs">Print / PDF</button>
+        <a href="{% url 'dashboard:reports_export_csv' %}?type={{ report_type }}&days={{ selected_days }}&department={{ request.GET.department|default:'' }}" class="btn-primary px-4 py-2 text-xs">Export CSV</a>
+    </div>
+</div>
+
+<!-- Employee Report -->
+{% if report_type == "employee" %}
+<section class="workspace-card overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Designation</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Manager</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_data %}
+                <tr>
+                    <td class="font-mono text-xs">{{ row.employee_id }}</td>
+                    <td class="font-semibold">{{ row.name }}</td>
+                    <td class="text-slate-500">{{ row.email }}</td>
+                    <td>{{ row.department }}</td>
+                    <td>{{ row.designation }}</td>
+                    <td><span class="status-pill">{{ row.status }}</span></td>
+                    <td>{{ row.joining_date|default:"—" }}</td>
+                    <td>{{ row.manager }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-slate-500 py-8">No employee data found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Task Report -->
+{% elif report_type == "task" %}
+<section class="workspace-card overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Title</th>
+                    <th>Project</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th>Created By</th>
+                    <th>Created</th>
+                    <th>Due</th>
+                    <th>Completed</th>
+                    <th>Est. Hrs</th>
+                    <th>Act. Hrs</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_data %}
+                <tr>
+                    <td class="font-mono text-xs">{{ row.task_code }}</td>
+                    <td class="font-semibold max-w-[200px] truncate" title="{{ row.title }}">{{ row.title }}</td>
+                    <td>{{ row.project }}</td>
+                    <td><span class="status-pill">{{ row.status }}</span></td>
+                    <td><span class="status-pill">{{ row.priority }}</span></td>
+                    <td>{{ row.created_by }}</td>
+                    <td>{{ row.created_at }}</td>
+                    <td>{{ row.due_date|default:"—" }}</td>
+                    <td>{{ row.completed_at }}</td>
+                    <td>{{ row.estimated_hours }}</td>
+                    <td>{{ row.actual_hours }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="11" class="text-center text-slate-500 py-8">No task data found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Project Report -->
+{% elif report_type == "project" %}
+<section class="workspace-card overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Owner</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th>Tasks</th>
+                    <th>Completed</th>
+                    <th>Completion %</th>
+                    <th>Start</th>
+                    <th>Target End</th>
+                    <th>Budget</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_data %}
+                <tr>
+                    <td class="font-mono text-xs">{{ row.code }}</td>
+                    <td class="font-semibold">{{ row.name }}</td>
+                    <td>{{ row.department }}</td>
+                    <td>{{ row.owner }}</td>
+                    <td><span class="status-pill">{{ row.status }}</span></td>
+                    <td><span class="status-pill">{{ row.priority }}</span></td>
+                    <td>{{ row.tasks }}</td>
+                    <td>{{ row.tasks_completed }}</td>
+                    <td>{{ row.completion_pct }}%</td>
+                    <td>{{ row.start_date|default:"—" }}</td>
+                    <td>{{ row.target_end|default:"—" }}</td>
+                    <td>${{ row.budget|floatformat:0 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="12" class="text-center text-slate-500 py-8">No project data found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Attendance Report -->
+{% elif report_type == "attendance" %}
+<section class="workspace-card overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Date</th>
+                    <th>Logins</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_data %}
+                <tr>
+                    <td class="font-semibold">{{ row.user }}</td>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.logins }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-center text-slate-500 py-8">No attendance data found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Performance Report -->
+{% elif report_type == "performance" %}
+<section class="workspace-card overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Total Tasks</th>
+                    <th>Completed</th>
+                    <th>Completion Rate</th>
+                    <th>Overdue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_data %}
+                <tr>
+                    <td class="font-semibold">{{ row.employee }}</td>
+                    <td>{{ row.department }}</td>
+                    <td>{{ row.total_tasks }}</td>
+                    <td>{{ row.completed }}</td>
+                    <td>{{ row.completion_rate }}%</td>
+                    <td>{% if row.overdue > 0 %}<span class="text-red-500 font-semibold">{{ row.overdue }}</span>{% else %}{{ row.overdue }}{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-slate-500 py-8">No performance data found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock content %}
+
+{% block extra_js %}
+<style>
+@media print {
+    header, aside, .btn-primary, .btn-secondary, form { display: none !important; }
+    body { background: white !important; color: black !important; }
+    .workspace-card { border: 1px solid #ddd !important; box-shadow: none !important; }
+    .lg\:ml-72 { margin-left: 0 !important; }
+}
+</style>
+{% endblock extra_js %}
