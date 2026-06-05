@@ -127,3 +127,4 @@ Use `.env.example` as the source of truth. Important groups:
 - Persist MySQL and media volumes.
 - Keep Redis available for Channels.
 - Rotate `DJANGO_SECRET_KEY` per environment and do not commit live secrets.
+# git-clone-https-github.com-DIU2610-Collabix
