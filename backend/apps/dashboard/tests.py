@@ -15,9 +15,10 @@ class DashboardAnalyticsReportsTest(TestCase):
             email="admin@test.com", password="testpass123", is_staff=True
         )
         dept = Department.objects.create(name="Engineering")
-        cls.profile = EmployeeProfile.objects.create(
-            user=cls.user, department=dept, employee_id="EMP001"
-        )
+        cls.profile = EmployeeProfile.objects.get(user=cls.user)
+        cls.profile.department = dept
+        cls.profile.employee_id = "EMP001"
+        cls.profile.save()
         Project.objects.create(
             name="Test Project", code="TP001", description="Test",
             owner=cls.profile, department=dept

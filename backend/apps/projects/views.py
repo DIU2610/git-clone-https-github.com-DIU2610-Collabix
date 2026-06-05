@@ -7,7 +7,7 @@ from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
-from apps.core.permissions import ManagerRequiredMixin, ProjectManagerRequiredMixin
+from apps.core.permissions import EmployeeRequiredMixin, ManagerRequiredMixin, ProjectManagerRequiredMixin
 
 from .forms import (
     MilestoneForm,
@@ -188,7 +188,7 @@ class ProjectDetailView(ProjectAccessMixin, DetailView):
         return context
 
 
-class ProjectCreateView(ProjectManagerRequiredMixin, CreateView):
+class ProjectCreateView(EmployeeRequiredMixin, CreateView):
     model = Project
     form_class = ProjectForm
     template_name = "projects/form.html"

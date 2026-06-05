@@ -91,9 +91,10 @@ class OrganizationPositionModelTests(TestCase):
         self.user1 = User.objects.create_user(
             email="john@example.com", full_name="John Smith", password="testpass"
         )
-        self.employee1 = EmployeeProfile.objects.create(
-            user=self.user1, employee_id="EMP001", designation="CEO"
-        )
+        self.employee1 = EmployeeProfile.objects.get(user=self.user1)
+        self.employee1.employee_id = "EMP001"
+        self.employee1.designation = "CEO"
+        self.employee1.save()
 
     def test_position_creation(self):
         position = OrganizationPosition.objects.create(
@@ -140,23 +141,23 @@ class OrganizationPositionServiceTests(TestCase):
         self.user_ceo = User.objects.create_user(
             email="ceo@example.com", full_name="John CEO", password="testpass"
         )
-        self.employee_ceo = EmployeeProfile.objects.create(
-            user=self.user_ceo, employee_id="EMP001"
-        )
+        self.employee_ceo = EmployeeProfile.objects.get(user=self.user_ceo)
+        self.employee_ceo.employee_id = "EMP001"
+        self.employee_ceo.save()
 
         self.user_cto = User.objects.create_user(
             email="cto@example.com", full_name="Jane CTO", password="testpass"
         )
-        self.employee_cto = EmployeeProfile.objects.create(
-            user=self.user_cto, employee_id="EMP002"
-        )
+        self.employee_cto = EmployeeProfile.objects.get(user=self.user_cto)
+        self.employee_cto.employee_id = "EMP002"
+        self.employee_cto.save()
 
         self.user_dev = User.objects.create_user(
             email="dev@example.com", full_name="Bob Dev", password="testpass"
         )
-        self.employee_dev = EmployeeProfile.objects.create(
-            user=self.user_dev, employee_id="EMP003"
-        )
+        self.employee_dev = EmployeeProfile.objects.get(user=self.user_dev)
+        self.employee_dev.employee_id = "EMP003"
+        self.employee_dev.save()
 
     def test_create_root_position(self):
         position = OrganizationService.create_position(

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
 {% block body %}
-<div class="flex h-full bg-grid">
+<div class="flex h-screen overflow-hidden bg-grid">
   <!-- Mobile sidebar backdrop -->
   <div x-show="sidebarOpen" x-transition.opacity.duration.300ms x-on:click="sidebarOpen = false" class="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden" style="display: none;"></div>
 
   {% include "partials/sidebar.html" %}
-  <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+  <div class="flex min-w-0 flex-1 flex-col lg:ml-72">
     {% include "partials/navbar.html" %}
-    <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 scrollbar-thin" style="scroll-behavior: smooth;">
+    <main class="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 scrollbar-thin">
       {% block content %}{% endblock content %}
     </main>
   </div>

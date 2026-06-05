@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collabix Dashboard</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            sans: ['DM Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 800: '#3730a3', 900: '#312e81', 950: '#1e1b4b' },
+            ink: { 50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 300: '#cbd5e1', 400: '#94a3b8', 500: '#64748b', 600: '#475569', 700: '#334155', 800: '#1e293b', 900: '#0f172a', 950: '#020617' },
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; }
+    .font-display { font-family: 'Syne', sans-serif; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgb(148 163 184 / 0.3); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgb(148 163 184 / 0.5); }
+    .dark ::-webkit-scrollbar-thumb { background: rgb(71 85 105 / 0.5); }
+    .dark ::-webkit-scrollbar-thumb:hover { background: rgb(71 85 105 / 0.7); }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #64748b;
+      transition: all 150ms;
+      text-decoration: none;
+    }
+    .nav-item:hover {
+      border-color: #e2e8f0;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .nav-item.active {
+      border-color: rgba(99,102,241,0.2);
+      background: rgba(99,102,241,0.15);
+      color: #4f46e5;
+    }
+    .dark .nav-item { color: #94a3b8; }
+    .dark .nav-item:hover { border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.06); color: #fff; }
+    .dark .nav-item.active { border-color: rgba(129,140,248,0.2); background: rgba(129,140,248,0.15); color: #a5b4fc; }
+
+    .workspace-card {
+      border-radius: 28px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    }
+    .dark .workspace-card { border-color: rgba(255,255,255,0.1); background: rgba(30,41,59,0.8); }
+
+    .stat-card {
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      padding: 1.25rem;
+      transition: all 200ms;
+    }
+    .dark .stat-card { border-color: rgba(255,255,255,0.1); background: rgba(30,41,59,0.8); }
+    .stat-card:hover { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); transform: translateY(-1px); }
+
+    .bg-grid {
+      background-image: radial-gradient(rgba(148,163,184,0.15) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .dark .bg-grid { background-image: radial-gradient(rgba(148,163,184,0.06) 1px, transparent 1px); }
+  </style>
+</head>
+<body class="h-full overflow-hidden bg-slate-50 dark:bg-ink-950 antialiased"
+      x-data="collabix()"
+      :class="{ 'dark': isDark }">
+
+  <!-- ============ APP CONTAINER ============ -->
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- ===== SIDEBAR OVERLAY (mobile) ===== -->
+    <div x-show="sidebarOpen"
+         x-transition.opacity.duration.300
+         x-on:click="sidebarOpen = false"
+         class="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden"
+         style="display: none;"></div>
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside x-bind:class="sidebarOpen ? 'translate-x-0' : ''"
+           class="fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-slate-200 bg-white/95 backdrop-blur-xl transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:static lg:z-auto dark:border-white/10 dark:bg-ink-950/90">
+
+      <!-- Logo -->
+      <div class="flex flex-shrink-0 items-center justify-between border-b border-slate-200 px-5 py-6 dark:border-white/10">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-400">Workspace OS</p>
+          <h1 class="font-display text-2xl font-extrabold text-slate-900 dark:text-white">Collabix</h1>
+        </div>
+        <button class="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-ink-800 lg:hidden"
+                x-on:click="sidebarOpen = false" aria-label="Close sidebar">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Nav (scrolls internally if too tall, but sidebar itself is fixed) -->
+      <nav class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 scrollbar-thin">
+        <!-- Dashboard -->
+        <div class="space-y-1">
+          <a href="#" class="nav-item active">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Dashboard
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Projects
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Teams
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Milestones
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            Tasks
+          </a>
+        </div>
+
+        <div class="my-3 border-t border-slate-200 dark:border-white/10"></div>
+
+        <!-- People -->
+        <p class="px-4 pb-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-400 dark:text-slate-500">People</p>
+        <div class="space-y-1">
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Employees
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            Directory
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Departments
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+            Designations
+          </a>
+        </div>
+
+        <div class="my-3 border-t border-slate-200 dark:border-white/10"></div>
+
+        <!-- Organization -->
+        <p class="px-4 pb-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-400 dark:text-slate-500">Organization</p>
+        <div class="space-y-1">
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            Hierarchy
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="3" width="6" height="6" rx="1"/><rect x="9" y="3" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><path d="M12 9v6"/></svg>
+            Org Chart
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            Positions
+          </a>
+        </div>
+
+        <div class="my-3 border-t border-slate-200 dark:border-white/10"></div>
+
+        <!-- Insights -->
+        <p class="px-4 pb-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-400 dark:text-slate-500">Insights</p>
+        <div class="space-y-1">
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg>
+            Analytics
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Reports
+          </a>
+        </div>
+
+        <div class="my-3 border-t border-slate-200 dark:border-white/10"></div>
+
+        <!-- Workspace -->
+        <p class="px-4 pb-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-400 dark:text-slate-500">Workspace</p>
+        <div class="space-y-1">
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            Notifications
+          </a>
+          <a href="#" class="nav-item">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            My Profile
+          </a>
+        </div>
+
+        <!-- Foundation card (stays at bottom of nav, scrolls with nav if needed) -->
+        <div class="mt-4 rounded-[20px] border border-brand-400/20 bg-brand-400/10 p-5">
+          <p class="font-display text-sm font-semibold text-brand-700 dark:text-brand-200">Foundation Ready</p>
+          <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Backend, API, realtime, UI shell, and deployment layers are structured for growth.</p>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div class="flex min-w-0 flex-1 flex-col lg:ml-72">
+      <!-- Navbar -->
+      <header class="flex-shrink-0 border-b border-slate-200 bg-white/80 backdrop-blur-xl dark:border-white/5 dark:bg-ink-900/80">
+        <div class="flex items-center justify-between px-4 py-2.5 sm:px-6 lg:px-8">
+          <div class="flex items-center gap-4">
+            <button class="flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-ink-800 lg:hidden"
+                    x-on:click="sidebarOpen = true" aria-label="Open sidebar">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div class="hidden sm:block">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.25em] text-brand-500">Collabix</p>
+              <h2 class="font-display text-lg font-bold text-slate-900 dark:text-white">Dashboard</h2>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button x-on:click="toggleTheme()"
+                    class="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-ink-800 transition-colors"
+                    :aria-label="isDark ? 'Light mode' : 'Dark mode'">
+              <svg x-show="!isDark" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <svg x-show="isDark" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            </button>
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500/15 text-sm font-bold text-brand-600 dark:text-brand-400">A</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main content (independently scrollable) -->
+      <main class="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 scrollbar-thin">
+        <!-- Page header -->
+        <div class="mb-8">
+          <h1 class="font-display text-3xl font-extrabold text-slate-900 dark:text-white">Welcome back, Alex</h1>
+          <p class="mt-1 text-slate-500 dark:text-slate-400">Here's what's happening across your workspace today.</p>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="stat-card">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Active Projects</p>
+            <p class="mt-2 font-display text-3xl font-extrabold text-slate-900 dark:text-white">24</p>
+            <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">+3 this week</p>
+          </div>
+          <div class="stat-card">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Team Members</p>
+            <p class="mt-2 font-display text-3xl font-extrabold text-slate-900 dark:text-white">142</p>
+            <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">+8 this month</p>
+          </div>
+          <div class="stat-card">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Open Tasks</p>
+            <p class="mt-2 font-display text-3xl font-extrabold text-slate-900 dark:text-white">67</p>
+            <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">12 overdue</p>
+          </div>
+          <div class="stat-card">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Completion</p>
+            <p class="mt-2 font-display text-3xl font-extrabold text-slate-900 dark:text-white">78%</p>
+            <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">+5% vs last week</p>
+          </div>
+        </div>
+
+        <!-- Two-column layout -->
+        <div class="grid gap-6 lg:grid-cols-2">
+
+          <!-- Activity feed (long content to test scrolling) -->
+          <div class="workspace-card">
+            <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">Recent Activity</h3>
+            <div class="mt-4 divide-y divide-slate-100 dark:divide-white/5">
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-sm font-bold text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">JD</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Jane Doe <span class="font-normal text-slate-500">completed</span> Task T-342</p>
+                  <p class="text-xs text-slate-400">2 minutes ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-sm font-bold text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">MS</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Mark Smith <span class="font-normal text-slate-500">created</span> Project "Q4 Launch"</p>
+                  <p class="text-xs text-slate-400">15 minutes ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-sm font-bold text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">AL</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Alice Liu <span class="font-normal text-slate-500">commented on</span> Milestone M-101</p>
+                  <p class="text-xs text-slate-400">1 hour ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-sm font-bold text-purple-600 dark:bg-purple-500/15 dark:text-purple-400">RK</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Raj Kumar <span class="font-normal text-slate-500">updated</span> Task T-128 status</p>
+                  <p class="text-xs text-slate-400">2 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-100 text-sm font-bold text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">EM</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Emma Martinez <span class="font-normal text-slate-500">joined</span> Department "Design"</p>
+                  <p class="text-xs text-slate-400">3 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-100 text-sm font-bold text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400">TW</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Tom Wilson <span class="font-normal text-slate-500">uploaded</span> 3 files to Sprint 5</p>
+                  <p class="text-xs text-slate-400">4 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-sm font-bold text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">SN</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Sarah Nguyen <span class="font-normal text-slate-500">assigned</span> Task T-401 to John Doe</p>
+                  <p class="text-xs text-slate-400">5 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-100 text-sm font-bold text-teal-600 dark:bg-teal-500/15 dark:text-teal-400">DC</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">David Chen <span class="font-normal text-slate-500">approved</span> leave request for Lisa Park</p>
+                  <p class="text-xs text-slate-400">6 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-pink-100 text-sm font-bold text-pink-600 dark:bg-pink-500/15 dark:text-pink-400">AG</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Ana García <span class="font-normal text-slate-500">submitted</span> weekly report for Engineering</p>
+                  <p class="text-xs text-slate-400">8 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-sm font-bold text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">JM</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">James Miller <span class="font-normal text-slate-500">created</span> Milestone "Beta Release"</p>
+                  <p class="text-xs text-slate-400">10 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-sm font-bold text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">PW</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Priya Williams <span class="font-normal text-slate-500">merged</span> PR #234 into main branch</p>
+                  <p class="text-xs text-slate-400">12 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100 text-sm font-bold text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">BT</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Brian Taylor <span class="font-normal text-slate-500">flagged</span> Task T-567 as blocked</p>
+                  <p class="text-xs text-slate-400">14 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-lime-100 text-sm font-bold text-lime-600 dark:bg-lime-500/15 dark:text-lime-400">NK</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Nina Kapoor <span class="font-normal text-slate-500">completed</span> onboarding for 3 new hires</p>
+                  <p class="text-xs text-slate-400">16 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-sm font-bold text-gray-600 dark:bg-gray-500/15 dark:text-gray-400">CF</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Chris Foster <span class="font-normal text-slate-500">updated</span> Project timeline for Q3</p>
+                  <p class="text-xs text-slate-400">18 hours ago</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-sm font-bold text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">JD</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-slate-900 dark:text-white">Jane Doe <span class="font-normal text-slate-500">submitted</span> timesheet for Week 22</p>
+                  <p class="text-xs text-slate-400">20 hours ago</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upcoming milestones -->
+          <div class="workspace-card">
+            <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">Upcoming Milestones</h3>
+            <div class="mt-4 space-y-3">
+              <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/10">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-bold text-slate-900 dark:text-white">Q4 Launch</p>
+                  <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-400">Due in 3d</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">12 open tasks · 4 blockers</p>
+              </div>
+              <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-bold text-slate-900 dark:text-white">Beta Release v2.0</p>
+                  <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">Due in 12d</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">5 open tasks · 1 blocker</p>
+              </div>
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-ink-800/50">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-bold text-slate-900 dark:text-white">Team Offsite Planning</p>
+                  <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-ink-700 dark:text-slate-300">Due in 30d</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">8 open tasks</p>
+              </div>
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-ink-800/50">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-bold text-slate-900 dark:text-white">Annual Review Cycle</p>
+                  <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-ink-700 dark:text-slate-300">Due in 45d</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">24 open tasks</p>
+              </div>
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-ink-800/50">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-bold text-slate-900 dark:text-white">Infrastructure Upgrade</p>
+                  <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-ink-700 dark:text-slate-300">Due in 60d</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">15 open tasks · 2 blockers</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Extra tall spacer to force scrolling -->
+        <div class="mt-8 rounded-2xl border-2 border-dashed border-slate-200 p-8 text-center dark:border-white/10">
+          <p class="text-sm text-slate-400 dark:text-slate-500">Scroll down to see the sidebar stay fixed in place →</p>
+        </div>
+
+        <!-- More content to ensure scrolling is clearly visible -->
+        <div class="mt-6 grid gap-6 lg:grid-cols-3">
+          <div class="workspace-card">
+            <h4 class="font-display text-base font-bold text-slate-900 dark:text-white">Team Productivity</h4>
+            <p class="mt-2 text-3xl font-bold text-emerald-600 dark:text-emerald-400">92%</p>
+            <p class="mt-1 text-xs text-slate-400">+4% from last month</p>
+          </div>
+          <div class="workspace-card">
+            <h4 class="font-display text-base font-bold text-slate-900 dark:text-white">Task Completion Rate</h4>
+            <p class="mt-2 text-3xl font-bold text-brand-600 dark:text-brand-400">156</p>
+            <p class="mt-1 text-xs text-slate-400">tasks completed this week</p>
+          </div>
+          <div class="workspace-card">
+            <h4 class="font-display text-base font-bold text-slate-900 dark:text-white">Avg Response Time</h4>
+            <p class="mt-2 text-3xl font-bold text-slate-900 dark:text-white">2.4h</p>
+            <p class="mt-1 text-xs text-slate-400">-15% improvement</p>
+          </div>
+        </div>
+
+        <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-ink-800/80">
+          <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">System Status</h3>
+          <div class="mt-4 space-y-3">
+            <div class="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3 dark:bg-emerald-500/10">
+              <div class="flex items-center gap-3">
+                <div class="h-2 w-2 rounded-full bg-emerald-500"></div>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">API Server</span>
+              </div>
+              <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Operational</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3 dark:bg-emerald-500/10">
+              <div class="flex items-center gap-3">
+                <div class="h-2 w-2 rounded-full bg-emerald-500"></div>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Database</span>
+              </div>
+              <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Operational</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3 dark:bg-emerald-500/10">
+              <div class="flex items-center gap-3">
+                <div class="h-2 w-2 rounded-full bg-emerald-500"></div>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">WebSocket</span>
+              </div>
+              <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Operational</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3 dark:bg-amber-500/10">
+              <div class="flex items-center gap-3">
+                <div class="h-2 w-2 rounded-full bg-amber-500"></div>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">CDN</span>
+              </div>
+              <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">Degraded</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <p class="mt-8 text-center text-xs text-slate-400 dark:text-slate-600">&copy; 2026 Collabix. Built with purpose.</p>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function collabix() {
+      return {
+        sidebarOpen: false,
+        isDark: localStorage.getItem('collabix-theme') === 'dark',
+        toggleTheme() {
+          this.isDark = !this.isDark;
+          document.documentElement.classList.toggle('dark', this.isDark);
+          localStorage.setItem('collabix-theme', this.isDark ? 'dark' : 'light');
+        },
+        init() {
+          document.documentElement.classList.toggle('dark', this.isDark);
+        }
+      };
+    }
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import (
     CreateView,
@@ -187,12 +187,17 @@ class EmployeeProfileView(LoginRequiredMixin, DetailView):
     context_object_name = "employee"
 
     def get_object(self, queryset=None):
-        return get_object_or_404(
-            EmployeeProfile.objects.select_related(
+        try:
+            return EmployeeProfile.objects.select_related(
                 "user", "department", "manager__user"
-            ),
-            user=self.request.user,
-        )
+            ).get(user=self.request.user)
+        except EmployeeProfile.DoesNotExist:
+            count = EmployeeProfile.objects.count() + 1
+            return EmployeeProfile.objects.create(
+                user=self.request.user,
+                employee_id=f"EMP-{count:05d}",
+                designation=self.request.user.get_role_display(),
+            )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

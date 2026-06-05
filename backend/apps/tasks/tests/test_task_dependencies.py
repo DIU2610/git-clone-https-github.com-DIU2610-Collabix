@@ -20,9 +20,9 @@ class TaskDependencyEnforcementTests(TestCase):
         self.user = User.objects.create_user(
             email="testuser@example.com", full_name="Test User", password="testpass123"
         )
-        self.employee = EmployeeProfile.objects.create(
-            user=self.user, employee_id="EMP001"
-        )
+        self.employee = EmployeeProfile.objects.get(user=self.user)
+        self.employee.employee_id = "EMP001"
+        self.employee.save()
 
         # Create a project
         self.project = Project.objects.create(

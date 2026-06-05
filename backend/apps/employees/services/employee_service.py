@@ -54,7 +54,11 @@ class EmployeeService:
             phone=user_data["phone"],
             is_active=True,
         )
-        return EmployeeProfile.objects.create(user=user, **cleaned_data)
+        profile = EmployeeProfile.objects.get(user=user)
+        for field, value in cleaned_data.items():
+            setattr(profile, field, value)
+        profile.save()
+        return profile
 
     @staticmethod
     @transaction.atomic
